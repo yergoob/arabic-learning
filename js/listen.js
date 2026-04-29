@@ -17,6 +17,7 @@ let playSequenceId = 0;
 let selectedIndex = -1;
 let repeatCount = 1;
 let currentRepeat = 0;
+let speedMultiplier = 1; // 1, 1.5, 2
 const preloadedVoiceMap = new Map();
 let audioActivated = false;
 // 全局唯一 Audio 实例（移动端必须复用，避免创建多个 Audio 对象导致播放限制）
@@ -135,6 +136,9 @@ function _playWithUrl(wordId, url, seqId, callback) {
     // 复用全局唯一 Audio 实例，只更换 src，避免移动端创建多个 Audio 对象的限制
     globalAudio.src = url;
     globalAudio.currentTime = 0;
+    // 倍速对应的音频播放速度：1x→1, 1.5x→1, 2x→1.5, 3x→2
+    const rateMap = { 1: 1, 1.5: 1, 2: 1.5, 3: 2 };
+    globalAudio.playbackRate = rateMap[speedMultiplier] || 1;
     currentPlayingAudio = globalAudio;
     let called = false;
     const safe = () => {
@@ -253,21 +257,33 @@ function playNextInSequence() {
     playWordWithRepeat(idx);
 }
 
+function getSpeedIntervals() {
+    // 倍速	重复间隔	切换间隔
+    // 1x	800ms	    1200ms
+    // 1.5x	533ms	    800ms
+    // 2x	0ms	        0ms
+    // 3x	0ms	        0ms
+    if (speedMultiplier >= 2) return { repeat: 0, next: 0 };
+    if (speedMultiplier >= 1.5) return { repeat: 533, next: 800 };
+    return { repeat: 800, next: 1200 };
+}
+
 function playWordWithRepeat(index) {
     if (!isPlayingAll || currentPlayIndex !== index) return;
     const voiceId = getWordVoice(index);
+    const intervals = getSpeedIntervals();
     const callback = () => {
         if (!isPlayingAll || currentPlayIndex !== index) return;
         currentRepeat++;
         if (currentRepeat < repeatCount) {
-            playTimer = setTimeout(() => playWordWithRepeat(index), 800);
+            playTimer = setTimeout(() => playWordWithRepeat(index), intervals.repeat);
         } else {
             currentRepeat = 0;
             playTimer = setTimeout(() => {
                 if (!isPlayingAll || currentPlayIndex !== index) return;
                 currentPlayIndex++;
                 playNextInSequence();
-            }, 1200);
+            }, intervals.next);
         }
     };
     playAudio(index, voiceId, callback);
@@ -291,7 +307,12 @@ function positionDropdown(triggerEl, dropdownEl) {
         dropdownEl.style.top = (rect.bottom + 6) + 'px';
     }
     dropdownEl.style.left = rect.left + 'px';
-    dropdownEl.style.minWidth = Math.max(rect.width, 160) + 'px';
+    // 音色菜单文字较长，保持最小宽度；次数和倍速菜单自适应内容宽度
+    if (dropdownEl.id === 'voice-dropdown') {
+        dropdownEl.style.minWidth = Math.max(rect.width, 160) + 'px';
+    } else {
+        dropdownEl.style.minWidth = 'auto';
+    }
 }
 
 function toggleRepeatDropdown(event) {
@@ -337,9 +358,31 @@ function selectVoice(el, value) {
     try { localStorage.setItem('listen_voice', value); } catch (e) {}
 }
 
+function toggleSpeedDropdown(event) {
+    const s = document.getElementById('speed-selector');
+    const dd = document.getElementById('speed-dropdown');
+    const isOpening = !dd.classList.contains('open');
+    s.classList.toggle('open');
+    dd.classList.toggle('open');
+    if (isOpening) {
+        positionDropdown(s, dd);
+    }
+}
+
+function selectSpeed(el, value) {
+    const label = value === 1 ? '1x' : value === 1.5 ? '1.5x' : value === 2 ? '2x' : '3x';
+    document.getElementById('speed-selector-text').textContent = label;
+    document.querySelectorAll('.speed-option').forEach(o => o.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('speed-selector').classList.remove('open');
+    document.getElementById('speed-dropdown').classList.remove('open');
+    speedMultiplier = value;
+    try { localStorage.setItem('listen_speed', String(value)); } catch (e) {}
+}
+
 function closeAllDropdowns() {
-    document.querySelectorAll('.voice-selector.open, .repeat-selector.open').forEach(el => el.classList.remove('open'));
-    document.querySelectorAll('.voice-dropdown.open, .repeat-dropdown.open').forEach(el => el.classList.remove('open'));
+    document.querySelectorAll('.voice-selector.open, .repeat-selector.open, .speed-selector.open').forEach(el => el.classList.remove('open'));
+    document.querySelectorAll('.voice-dropdown.open, .repeat-dropdown.open, .speed-dropdown.open').forEach(el => el.classList.remove('open'));
 }
 
 // ==================== 跳转 ====================
@@ -412,6 +455,23 @@ function restoreUserPreferences() {
         const first = document.querySelector('.repeat-option');
         if (first) first.classList.add('active');
     }
+    const savedSpeed = localStorage.getItem('listen_speed');
+    if (savedSpeed) {
+        const v = parseFloat(savedSpeed);
+        if (v === 1 || v === 1.5 || v === 2 || v === 3) {
+            const opt = document.querySelector(`.speed-option[data-value="${v}"]`);
+            if (opt) {
+                document.querySelectorAll('.speed-option').forEach(o => o.classList.remove('active'));
+                opt.classList.add('active');
+                const label = v === 1 ? '1x' : v === 1.5 ? '1.5x' : v === 2 ? '2x' : '3x';
+                document.getElementById('speed-selector-text').textContent = label;
+                speedMultiplier = v;
+            }
+        }
+    } else {
+        const first = document.querySelector('.speed-option');
+        if (first) first.classList.add('active');
+    }
 }
 
 // ==================== 单词详情弹窗 ====================
@@ -459,7 +519,7 @@ function closeWordDetail(event) {
 
 // 点击页面其他区域关闭下拉菜单
 document.addEventListener('click', (e) => {
-    const sel = e.target.closest('.voice-selector, .repeat-selector, .voice-dropdown, .repeat-dropdown');
+    const sel = e.target.closest('.voice-selector, .repeat-selector, .speed-selector, .voice-dropdown, .repeat-dropdown, .speed-dropdown');
     if (!sel) closeAllDropdowns();
 });
 document.addEventListener('DOMContentLoaded', async () => {

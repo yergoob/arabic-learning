@@ -25,6 +25,10 @@
                 <span class="repeat-selector-text" id="repeat-selector-text">次数 1</span>
                 <span class="repeat-selector-arrow">▼</span>
             </div>
+            <div class="speed-selector" id="speed-selector" onclick="toggleSpeedDropdown(event)">
+                <span class="speed-selector-text" id="speed-selector-text">1x</span>
+                <span class="speed-selector-arrow">▼</span>
+            </div>
             <div class="jump-box">
                 <input type="number" id="jump-input" class="jump-input" placeholder="跳转" min="1" onkeydown="onJumpKeydown(event)">
             </div>
@@ -42,6 +46,12 @@
             <div class="repeat-option" data-value="2" onclick="event.stopPropagation(); selectRepeat(this, 2)">播放 2 次</div>
             <div class="repeat-option" data-value="3" onclick="event.stopPropagation(); selectRepeat(this, 3)">播放 3 次</div>
             <div class="repeat-option" data-value="4" onclick="event.stopPropagation(); selectRepeat(this, 4)">播放 4 次</div>
+        </div>
+        <div class="speed-dropdown" id="speed-dropdown">
+            <div class="speed-option" data-value="1" onclick="event.stopPropagation(); selectSpeed(this, 1)">1x 正常</div>
+            <div class="speed-option" data-value="1.5" onclick="event.stopPropagation(); selectSpeed(this, 1.5)">1.5x 快速</div>
+            <div class="speed-option" data-value="2" onclick="event.stopPropagation(); selectSpeed(this, 2)">2x 极速</div>
+            <div class="speed-option" data-value="3" onclick="event.stopPropagation(); selectSpeed(this, 3)">3x 狂暴</div>
         </div>
         <div class="listen-list-wrap">
             <div class="listen-list" id="listen-list"></div>
