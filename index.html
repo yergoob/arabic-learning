@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>阿拉伯语学习</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="icon/r01.png" type="image/png">
+</head>
+<body>
+    <div id="app">
+        <!-- 开始界面 -->
+        <div id="page-start" class="page active">
+            <div class="start-container">
+                <div class="app-logo">
+                    <img src="icon/r01.png" alt="logo" class="logo-img">
+                </div>
+                <h1 class="app-title">阿拉伯语学习</h1>
+                <p class="app-subtitle">背词 · 听播</p>
+                <div class="start-buttons">
+                    <button class="btn btn-primary" onclick="openPage('html/word.html')">
+                        <span class="btn-icon">📖</span>
+                        <span class="btn-text">背词</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="openPage('html/listen.html')">
+                        <span class="btn-icon">🎧</span>
+                        <span class="btn-text">听播</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 功能页面容器 -->
+        <div id="page-frame" class="page">
+            <iframe id="func-frame" src=""></iframe>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

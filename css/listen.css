@@ -1,0 +1,664 @@
+/* ===== 听播页面专用样式 ===== */
+
+#page-listen {
+    background: #fafafa;
+}
+
+#app-listen {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* header 固定顶部（flex 布局自动保持顶部） */
+#app-listen .header {
+    background: #fff;
+    flex-shrink: 0;
+}
+
+.listen-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: #fff;
+    border-bottom: 1px solid #eee;
+    flex-shrink: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    white-space: nowrap;
+    touch-action: pan-x;
+}
+
+.listen-toolbar::-webkit-scrollbar {
+    display: none;
+}
+
+.listen-play-all {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #667eea;
+    color: #fff;
+    transition: all 0.2s ease;
+    -webkit-user-select: none;
+    user-select: none;
+    white-space: nowrap;
+}
+
+.listen-play-all:active {
+    transform: scale(0.97);
+    background: #5a6fd6;
+}
+
+.listen-play-all.playing {
+    background: #e74c3c;
+}
+
+.listen-play-all.playing:active {
+    background: #c0392b;
+}
+
+/* ===== 自定义音色选择器 ===== */
+.voice-selector {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 20px;
+    background: #667eea;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s ease;
+    min-width: 100px;
+    max-width: 140px;
+}
+
+.voice-selector:hover {
+    background: #5a6fd6;
+}
+
+.voice-selector:active {
+    transform: scale(0.97);
+}
+
+.voice-selector:focus {
+    outline: none;
+}
+
+.voice-selector-text {
+    flex: 1;
+    font-size: 12px;
+    color: #fff;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.voice-selector-arrow {
+    font-size: 8px;
+    color: rgba(255, 255, 255, 0.7);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.voice-selector.open .voice-selector-arrow {
+    transform: rotate(180deg);
+}
+
+/* 下拉菜单 */
+.voice-dropdown {
+    display: none;
+    position: fixed;
+    top: auto;
+    left: auto;
+    min-width: 160px;
+    background: #fff;
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    overflow: hidden;
+    padding: 4px 0;
+}
+
+.voice-dropdown.open {
+    display: block;
+}
+
+.voice-option {
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #444;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+}
+
+.voice-option:hover {
+    background: #f0f2ff;
+    color: #667eea;
+}
+
+.voice-option:active {
+    background: #e4e7ff;
+}
+
+.voice-option.active {
+    background: #f5f6ff;
+    color: #667eea;
+    font-weight: 600;
+}
+
+.voice-option-random {
+    border-top: 1px solid #f0f0f0;
+    margin-top: 2px;
+    padding-top: 10px;
+    color: #e67e22;
+}
+
+.voice-option-random:hover {
+    background: #fff8f0;
+    color: #e67e22;
+}
+
+/* ===== 播放次数选择器 ===== */
+.repeat-selector {
+    position: relative;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 20px;
+    background: #667eea;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.2s ease;
+    min-width: 72px;
+}
+
+.repeat-selector:hover {
+    background: #5a6fd6;
+}
+
+.repeat-selector:active {
+    transform: scale(0.97);
+}
+
+.repeat-selector:focus {
+    outline: none;
+}
+
+.repeat-selector-text {
+    flex: 1;
+    font-size: 12px;
+    color: #fff;
+    font-weight: 500;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.repeat-selector-arrow {
+    font-size: 8px;
+    color: rgba(255, 255, 255, 0.7);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.repeat-selector.open .repeat-selector-arrow {
+    transform: rotate(180deg);
+}
+
+.repeat-dropdown {
+    display: none;
+    position: fixed;
+    top: auto;
+    left: auto;
+    min-width: auto;
+    width: auto;
+    background: #fff;
+    border: none;
+    border-radius: 10px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    z-index: 1000;
+    overflow: hidden;
+    padding: 2px 0;
+}
+
+.repeat-dropdown.open {
+    display: block;
+}
+
+.repeat-option {
+    padding: 6px 18px;
+    font-size: 13px;
+    color: #444;
+    cursor: pointer;
+    transition: background 0.15s;
+    white-space: nowrap;
+    text-align: center;
+}
+
+.repeat-option:hover {
+    background: #f0f2ff;
+    color: #667eea;
+}
+
+.repeat-option:active {
+    background: #e4e7ff;
+}
+
+.repeat-option.active {
+    background: #f5f6ff;
+    color: #667eea;
+    font-weight: 600;
+}
+
+/* ===== 跳转输入框 ===== */
+.jump-box {
+    flex-shrink: 0;
+}
+
+.jump-input {
+    width: 52px;
+    padding: 8px 10px;
+    border: none;
+    border-radius: 20px;
+    font-size: 13px;
+    color: #fff;
+    background: #667eea;
+    outline: none;
+    text-align: center;
+    transition: background 0.2s ease;
+    font-weight: 500;
+}
+
+.jump-input::placeholder {
+    color: rgba(255, 255, 255, 0.6);
+    font-size: 12px;
+}
+
+.jump-input:hover {
+    background: #5a6fd6;
+}
+
+.jump-input:focus {
+    background: #5a6fd6;
+}
+
+/* 隐藏数字输入框的上下箭头 */
+.jump-input::-webkit-outer-spin-button,
+.jump-input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.jump-input[type="number"] {
+    -moz-appearance: textfield;
+}
+
+/* 列表容器 */
+.listen-list-wrap {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0;
+}
+
+/* 列表项 - 行布局，垂直居中 */
+.listen-row {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid #f0f0f0;
+    background: #fff;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    padding: 10px 0;
+}
+
+.listen-row:active {
+    background: #f5f5ff;
+}
+
+.listen-row.playing {
+    background: #eef0ff;
+}
+
+.listen-row.played {
+    background: #f9f9f9;
+}
+
+/* 序号列 */
+.listen-row-index {
+    width: 40px;
+    min-width: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: #bbb;
+    font-weight: 500;
+    flex-shrink: 0;
+}
+
+.listen-row.playing .listen-row-index {
+    color: #667eea;
+    font-weight: 700;
+}
+
+/* 内容列 - 水平排列，可左右滑动查看被隐藏的部分 */
+.listen-row-content {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    padding: 0 4px 0 0;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    /* 从右向左隐藏：英文最先被隐藏，阿文始终可见 */
+    justify-content: flex-start;
+}
+.listen-row-content::-webkit-scrollbar {
+    display: none;
+}
+
+.listen-row-diac {
+    font-size: 20px;
+    line-height: 1.2;
+    direction: rtl;
+    font-family: "Traditional Arabic", "Scheherazade New", "Amiri", serif;
+    color: #333;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.listen-row-meaning-cn {
+    font-size: 14px;
+    line-height: 1.2;
+    color: #667eea;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.listen-row-meaning-en {
+    font-size: 12px;
+    line-height: 1.2;
+    color: #aaa;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* 操作按钮列（播放 + 详情） */
+.listen-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding-right: 8px;
+}
+
+/* 播放按钮 */
+.listen-row-play {
+    width: 36px;
+    min-width: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+}
+
+.listen-row-play-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid #ccc;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    cursor: pointer;
+    padding: 0;
+    box-sizing: border-box;
+    position: relative;
+}
+
+.listen-row-play-btn::after {
+    content: '';
+    display: block;
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 5.5px 0 5.5px 9px;
+    border-color: transparent transparent transparent #bbb;
+    border-radius: 1px;
+    margin-left: 2px;
+}
+
+.listen-row-play-btn:hover {
+    border-color: #667eea;
+    background: rgba(102, 126, 234, 0.06);
+}
+
+.listen-row-play-btn:hover::after {
+    border-color: transparent transparent transparent #667eea;
+}
+
+.listen-row-play-btn:active {
+    transform: scale(0.92);
+}
+
+.listen-row.playing .listen-row-play-btn {
+    border-color: #667eea;
+    background: rgba(102, 126, 234, 0.1);
+}
+
+.listen-row.playing .listen-row-play-btn::after {
+    border-color: transparent transparent transparent #667eea;
+}
+
+/* 详情按钮 */
+.listen-row-detail {
+    width: 26px;
+    height: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-size: 16px;
+    line-height: 1;
+    color: #ccc;
+    transition: all 0.2s ease;
+    border-radius: 50%;
+    user-select: none;
+}
+
+.listen-row-detail:hover {
+    color: #667eea;
+    background: rgba(102, 126, 234, 0.06);
+}
+
+.listen-row-detail:active {
+    transform: scale(0.88);
+}
+
+/* ===== 单词详情弹窗 ===== */
+.listen-modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.listen-modal-overlay.show {
+    display: flex;
+}
+
+.listen-modal {
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px 24px 24px;
+    max-width: 420px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+    position: relative;
+    animation: modalIn 0.2s ease;
+}
+
+@keyframes modalIn {
+    from {
+        opacity: 0;
+        transform: scale(0.92) translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+.listen-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    font-size: 22px;
+    color: #bbb;
+    cursor: pointer;
+    border: none;
+    background: none;
+    padding: 4px 8px;
+    line-height: 1;
+    transition: color 0.15s;
+    user-select: none;
+}
+
+.listen-modal-close:hover {
+    color: #666;
+}
+
+.listen-modal-word {
+    font-size: 36px;
+    font-weight: 700;
+    color: #333;
+    direction: rtl;
+    font-family: "Traditional Arabic", "Scheherazade New", "Amiri", serif;
+    text-align: center;
+    margin-bottom: 2px;
+}
+
+.listen-modal-diac {
+    font-size: 22px;
+    color: #666;
+    direction: rtl;
+    font-family: "Traditional Arabic", "Scheherazade New", "Amiri", serif;
+    text-align: center;
+    margin-bottom: 2px;
+}
+
+.listen-modal-diac:empty {
+    display: none;
+}
+
+.listen-modal-translit {
+    font-size: 15px;
+    color: #999;
+    font-style: italic;
+    text-align: center;
+    margin-bottom: 12px;
+}
+
+.listen-modal-translit:empty {
+    display: none;
+}
+
+.listen-modal-meaning {
+    font-size: 20px;
+    color: #667eea;
+    font-weight: 600;
+    text-align: center;
+    padding: 10px 16px;
+    background: #f8f9ff;
+    border-radius: 10px;
+    margin-bottom: 14px;
+}
+
+.listen-modal-examples {
+    text-align: left;
+}
+
+.listen-modal-examples .example-item {
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.listen-modal-examples .example-item:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+}
+
+.listen-modal-examples .example-ar {
+    direction: rtl;
+    font-family: "Traditional Arabic", "Scheherazade New", "Amiri", serif;
+    font-size: 16px;
+    color: #333;
+    margin-bottom: 3px;
+    line-height: 1.6;
+}
+
+.listen-modal-examples .example-en {
+    font-size: 13px;
+    color: #888;
+    line-height: 1.5;
+}
+
+.listen-modal-examples .sel {
+    color: #667eea;
+    font-weight: 600;
+}
+
+.listen-modal-examples:empty {
+    display: none;
+}
+
+/* 滚动条 */
+.listen-list-wrap::-webkit-scrollbar {
+    width: 3px;
+}
+
+.listen-list-wrap::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.listen-list-wrap::-webkit-scrollbar-thumb {
+    background: #ddd;
+    border-radius: 2px;
+}

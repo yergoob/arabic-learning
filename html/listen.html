@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>听播</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/listen.css">
+
+</head>
+<body style="height:100%;overflow:hidden;margin:0;">
+    <div id="app-listen" class="func-page">
+        <div class="header">
+            <button class="back-btn" onclick="goHome()">← 返回</button>
+            <span class="header-timer" id="listen-timer">00:00</span>
+            <span class="header-counter" id="listen-counter">0 / 0</span>
+        </div>
+        <div class="listen-toolbar">
+            <button class="listen-play-all" id="btn-play-all" onclick="togglePlayAll()">▶ 连续播放</button>
+            <div class="voice-selector" id="voice-selector" onclick="toggleVoiceDropdown(event)">
+                <span class="voice-selector-text" id="voice-selector-text">Salma (埃及女声)</span>
+                <span class="voice-selector-arrow">▼</span>
+            </div>
+            <div class="repeat-selector" id="repeat-selector" onclick="toggleRepeatDropdown(event)">
+                <span class="repeat-selector-text" id="repeat-selector-text">次数 1</span>
+                <span class="repeat-selector-arrow">▼</span>
+            </div>
+            <div class="jump-box">
+                <input type="number" id="jump-input" class="jump-input" placeholder="跳转" min="1" onkeydown="onJumpKeydown(event)">
+            </div>
+        </div>
+        <!-- 下拉菜单移出 toolbar，避免被 overflow 裁剪 -->
+        <div class="voice-dropdown" id="voice-dropdown">
+            <div class="voice-option" data-value="ar-EG-SalmaNeural" onclick="event.stopPropagation(); selectVoice(this, 'ar-EG-SalmaNeural')">Salma (埃及女声)</div>
+            <div class="voice-option" data-value="ar-LB-RamiNeural" onclick="event.stopPropagation(); selectVoice(this, 'ar-LB-RamiNeural')">Rami (黎巴嫩男声)</div>
+            <div class="voice-option" data-value="ar-SA-HamedNeural" onclick="event.stopPropagation(); selectVoice(this, 'ar-SA-HamedNeural')">Hamed (沙特男声)</div>
+            <div class="voice-option" data-value="ar-SA-ZariyahNeural" onclick="event.stopPropagation(); selectVoice(this, 'ar-SA-ZariyahNeural')">Zariyah (沙特女声)</div>
+            <div class="voice-option voice-option-random" data-value="random" onclick="event.stopPropagation(); selectVoice(this, 'random')">🎲 随机音色</div>
+        </div>
+        <div class="repeat-dropdown" id="repeat-dropdown">
+            <div class="repeat-option" data-value="1" onclick="event.stopPropagation(); selectRepeat(this, 1)">播放 1 次</div>
+            <div class="repeat-option" data-value="2" onclick="event.stopPropagation(); selectRepeat(this, 2)">播放 2 次</div>
+            <div class="repeat-option" data-value="3" onclick="event.stopPropagation(); selectRepeat(this, 3)">播放 3 次</div>
+            <div class="repeat-option" data-value="4" onclick="event.stopPropagation(); selectRepeat(this, 4)">播放 4 次</div>
+        </div>
+        <div class="listen-list-wrap">
+            <div class="listen-list" id="listen-list"></div>
+        </div>
+    </div>
+
+    <script src="../js/data.js"></script>
+    <script src="../js/listen.js"></script>
+</body>
+</html>

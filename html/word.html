@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>背词</title>
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/word.css">
+
+</head>
+<body>
+    <div id="app-word" class="func-page">
+        <div class="header">
+            <button class="back-btn" onclick="goHome()">← 返回</button>
+            <span class="header-title">背词</span>
+            <span class="header-counter" id="word-counter">1/100</span>
+        </div>
+        <div class="content" id="word-content">
+            <div class="card" id="word-card">
+                <div class="card-word" id="card-word"></div>
+                <div class="card-diac" id="card-diac"></div>
+                <div class="card-translit" id="card-translit"></div>
+                <div class="card-meaning" id="card-meaning" style="display:none;"></div>
+                <div class="card-examples" id="card-examples" style="display:none;"></div>
+            </div>
+            <div class="card-actions">
+                <button class="action-btn" onclick="toggleMeaning()">显示释义</button>
+                <button class="action-btn" onclick="playWordAudio()">🔊 发音</button>
+            </div>
+            <div class="nav-actions">
+                <button class="nav-btn" onclick="prevWord()">← 上一个</button>
+                <button class="nav-btn" onclick="nextWord()">下一个 →</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="../js/data.js"></script>
+    <script src="../js/word.js"></script>
+</body>
+</html>
