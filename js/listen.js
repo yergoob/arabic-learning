@@ -136,8 +136,8 @@ function _playWithUrl(wordId, url, seqId, callback) {
     // 复用全局唯一 Audio 实例，只更换 src，避免移动端创建多个 Audio 对象的限制
     globalAudio.src = url;
     globalAudio.currentTime = 0;
-    // 倍速对应的音频播放速度：1x→1, 1.5x→1, 2x→1.5, 3x→2
-    const rateMap = { 1: 1, 1.5: 1, 2: 1.5, 3: 2 };
+    // 倍速对应的音频播放速度：1x→1, 1.5x→1, 1.75x→1, 2x→1.5, 3x→2
+    const rateMap = { 1: 1, 1.5: 1, 1.75: 1, 2: 1.5, 3: 2 };
     globalAudio.playbackRate = rateMap[speedMultiplier] || 1;
     currentPlayingAudio = globalAudio;
     let called = false;
@@ -258,12 +258,13 @@ function playNextInSequence() {
 }
 
 function getSpeedIntervals() {
-    // 倍速	重复间隔	切换间隔
-    // 1x	800ms	    1200ms
-    // 1.5x	533ms	    800ms
-    // 2x	0ms	        0ms
-    // 3x	0ms	        0ms
-    if (speedMultiplier >= 2) return { repeat: 0, next: 0 };
+    // 倍速	    重复间隔	切换间隔
+    // 1x	    800ms	    1200ms
+    // 1.5x	    533ms	    800ms
+    // 1.75x	0ms	        0ms
+    // 2x	    0ms	        0ms
+    // 3x	    0ms	        0ms
+    if (speedMultiplier >= 1.75) return { repeat: 0, next: 0 };
     if (speedMultiplier >= 1.5) return { repeat: 533, next: 800 };
     return { repeat: 800, next: 1200 };
 }
@@ -370,7 +371,7 @@ function toggleSpeedDropdown(event) {
 }
 
 function selectSpeed(el, value) {
-    const label = value === 1 ? '1x' : value === 1.5 ? '1.5x' : value === 2 ? '2x' : '3x';
+    const label = value === 1 ? '1x' : value === 1.5 ? '1.5x' : value === 1.75 ? '1.75x' : value === 2 ? '2x' : '3x';
     document.getElementById('speed-selector-text').textContent = label;
     document.querySelectorAll('.speed-option').forEach(o => o.classList.remove('active'));
     el.classList.add('active');
@@ -458,12 +459,12 @@ function restoreUserPreferences() {
     const savedSpeed = localStorage.getItem('listen_speed');
     if (savedSpeed) {
         const v = parseFloat(savedSpeed);
-        if (v === 1 || v === 1.5 || v === 2 || v === 3) {
+        if (v === 1 || v === 1.5 || v === 1.75 || v === 2 || v === 3) {
             const opt = document.querySelector(`.speed-option[data-value="${v}"]`);
             if (opt) {
                 document.querySelectorAll('.speed-option').forEach(o => o.classList.remove('active'));
                 opt.classList.add('active');
-                const label = v === 1 ? '1x' : v === 1.5 ? '1.5x' : v === 2 ? '2x' : '3x';
+                const label = v === 1 ? '1x' : v === 1.5 ? '1.5x' : v === 1.75 ? '1.75x' : v === 2 ? '2x' : '3x';
                 document.getElementById('speed-selector-text').textContent = label;
                 speedMultiplier = v;
             }
