@@ -81,6 +81,7 @@ function playAudio(index, callback) {
     // 每次播放都重新随机选择音色
     const voiceId = getRandomVoiceId();
     const audioPath = getAudioPath(word.id, voiceId);
+    console.log(`🎤 音色: ${voiceId} → ${audioPath}`);
     currentAudio = new Audio(audioPath);
     if (callback) {
         currentAudio.addEventListener('ended', callback, { once: true });
@@ -179,7 +180,6 @@ function prevWord() {
         wordIndex = wordData.findIndex(w => w.id === studyQueue[studyQueueIndex]);
         if (wordIndex === -1) wordIndex = 0;
         showWord(wordIndex);
-        stopAudio();
     }
 }
 
@@ -189,14 +189,12 @@ function nextWord() {
         wordIndex = wordData.findIndex(w => w.id === studyQueue[studyQueueIndex]);
         if (wordIndex === -1) wordIndex = 0;
         showWord(wordIndex);
-        stopAudio();
     } else {
         // 队列用完了，重新生成
         generateStudyQueue(50);
         wordIndex = wordData.findIndex(w => w.id === studyQueue[0]);
         if (wordIndex === -1) wordIndex = 0;
         showWord(wordIndex);
-        stopAudio();
     }
 }
 
