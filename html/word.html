@@ -2,20 +2,57 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>背词</title>
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/word.css">
-
+    <link rel="stylesheet" href="../css/practice.css">
 </head>
-<body>
+<body style="height:100%;margin:0;">
     <div id="app-word" class="func-page">
+        <!-- 顶部栏 -->
         <div class="header">
             <button class="back-btn" onclick="goHome()">← 返回</button>
-            <span class="header-title">背词</span>
+            <span class="header-timer" id="word-timer">00:00</span>
             <span class="header-counter" id="word-counter">1/100</span>
         </div>
-        <div class="content" id="word-content">
+
+        <!-- 模式切换 + 学习模式操作按钮 -->
+        <div class="practice-tabs" id="mode-tabs">
+            <button class="practice-tab active" data-mode="study" onclick="switchMode('study')">📖 学习</button>
+            <button class="practice-tab" data-mode="practice" onclick="switchMode('practice')">✍️ 练习</button>
+            <div class="study-actions-inline" id="study-actions-inline">
+                <button class="action-btn-inline" onclick="toggleMeaning()">显示释义</button>
+                <button class="action-btn-inline play-btn-inline" onclick="playWordAudio()">🔊 发音</button>
+            </div>
+        </div>
+
+        <!-- 统计概览 -->
+        <div class="practice-stats" id="practice-stats">
+            <div class="practice-stat-item">
+                <div class="practice-stat-value" id="stat-today">0</div>
+                <div class="practice-stat-label">今日复习</div>
+            </div>
+            <div class="practice-stat-item">
+                <div class="practice-stat-value" id="stat-review">0</div>
+                <div class="practice-stat-label">待复习</div>
+            </div>
+            <div class="practice-stat-item">
+                <div class="practice-stat-value" id="stat-learned">0</div>
+                <div class="practice-stat-label">已掌握</div>
+            </div>
+            <div class="practice-stat-item">
+                <div class="practice-stat-value" id="stat-streak">0</div>
+                <div class="practice-stat-label">连续天数</div>
+            </div>
+            <div class="practice-stat-item" style="cursor:pointer;" onclick="showSM2()">
+                <div class="practice-stat-value" style="font-size:14px;">📊</div>
+                <div class="practice-stat-label">SM-2</div>
+            </div>
+        </div>
+
+        <!-- ===== 学习模式 ===== -->
+        <div id="study-mode" style="display:flex;flex-direction:column;">
             <div class="card" id="word-card">
                 <div class="card-word" id="card-word"></div>
                 <div class="card-diac" id="card-diac"></div>
@@ -23,18 +60,25 @@
                 <div class="card-meaning" id="card-meaning" style="display:none;"></div>
                 <div class="card-examples" id="card-examples" style="display:none;"></div>
             </div>
-            <div class="card-actions">
-                <button class="action-btn" onclick="toggleMeaning()">显示释义</button>
-                <button class="action-btn" onclick="playWordAudio()">🔊 发音</button>
+        </div>
+
+        <!-- ===== 练习模式（选择题 + 匹配题共用容器） ===== -->
+        <div id="practice-mode" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+            <!-- 进度条 -->
+            <div class="practice-progress" id="practice-progress" style="display:none;">
+                <div class="practice-progress-bar">
+                    <div class="practice-progress-fill" id="practice-progress-fill" style="width:0%"></div>
+                </div>
+                <span class="practice-progress-text" id="practice-progress-text">0/0</span>
             </div>
-            <div class="nav-actions">
-                <button class="nav-btn" onclick="prevWord()">← 上一个</button>
-                <button class="nav-btn" onclick="nextWord()">下一个 →</button>
-            </div>
+            <!-- 内容容器 -->
+            <div class="practice-container" id="practice-container"></div>
         </div>
     </div>
 
     <script src="../js/data.js"></script>
+    <script src="../js/sm2.js"></script>
+    <script src="../js/practice.js"></script>
     <script src="../js/word.js"></script>
 </body>
 </html>

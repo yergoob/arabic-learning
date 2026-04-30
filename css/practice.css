@@ -1,0 +1,338 @@
+/* ===== 练习模式专用样式 ===== */
+
+/* ===== 模式切换栏 ===== */
+.practice-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #fff;
+    border-bottom: 1px solid #eee;
+    flex-shrink: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+}
+.practice-tabs::-webkit-scrollbar { display: none; }
+
+.practice-tab {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    background: #f0f0f0;
+    color: #666;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+    user-select: none;
+}
+.practice-tab:active { transform: scale(0.97); }
+.practice-tab.active {
+    background: #667eea;
+    color: #fff;
+}
+
+/* ===== 练习容器 ===== */
+.practice-container {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ===== 选择题 ===== */
+.choice-question {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.choice-question-text {
+    font-size: 36px;
+    font-weight: 700;
+    color: #333;
+    direction: rtl;
+    font-family: "Traditional Arabic", "Scheherazade New", "Amiri", serif;
+    margin-bottom: 8px;
+    line-height: 1.3;
+}
+
+.choice-question-text.cn {
+    font-size: 24px;
+    color: #667eea;
+    direction: ltr;
+    font-family: inherit;
+}
+
+.choice-question-label {
+    font-size: 14px;
+    color: #999;
+    margin-bottom: 4px;
+}
+
+.choice-options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.choice-option {
+    padding: 14px 18px;
+    border: 2px solid #e8e8e8;
+    border-radius: 14px;
+    font-size: 18px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #fff;
+    text-align: center;
+    user-select: none;
+    direction: rtl;
+    font-family: "Traditional Arabic", "Scheherazade New", "Amiri", serif;
+}
+
+.choice-option.cn {
+    direction: ltr;
+    font-family: inherit;
+    font-size: 16px;
+}
+
+.choice-option:active { transform: scale(0.98); }
+.choice-option:hover { border-color: #667eea; background: #f8f9ff; }
+
+.choice-option.correct {
+    border-color: #27ae60;
+    background: #eafaf1;
+    color: #27ae60;
+}
+
+.choice-option.wrong {
+    border-color: #e74c3c;
+    background: #fdedec;
+    color: #e74c3c;
+}
+
+.choice-option.reveal {
+    border-color: #27ae60;
+    background: #eafaf1;
+    color: #27ae60;
+}
+
+.choice-option.disabled {
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.choice-next-btn {
+    display: none;
+    margin: 20px auto 0;
+    padding: 12px 32px;
+    border: none;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #667eea;
+    color: #fff;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+.choice-next-btn:active { transform: scale(0.97); background: #5a6fd6; }
+.choice-next-btn.show { display: block; }
+
+/* ===== 匹配题 ===== */
+.match-container {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.match-column {
+    flex: 1;
+    max-width: 200px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.match-column-label {
+    text-align: center;
+    font-size: 13px;
+    color: #999;
+    font-weight: 500;
+    margin-bottom: 4px;
+}
+
+.match-item {
+    padding: 14px 12px;
+    border: 2px solid #e8e8e8;
+    border-radius: 12px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    background: #fff;
+    text-align: center;
+    user-select: none;
+}
+
+.match-item.ar {
+    direction: rtl;
+    font-family: "Traditional Arabic", "Scheherazade New", "Amiri", serif;
+}
+
+.match-item:active { transform: scale(0.97); }
+.match-item:hover { border-color: #667eea; background: #f8f9ff; }
+
+.match-item.selected {
+    border-color: #667eea;
+    background: #eef0ff;
+    box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.3);
+}
+
+.match-item.matched {
+    border-color: #27ae60;
+    background: #eafaf1;
+    pointer-events: none;
+    opacity: 0.8;
+}
+
+.match-item.wrong {
+    border-color: #e74c3c;
+    background: #fdedec;
+    animation: shake 0.3s ease;
+}
+
+@keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+}
+
+.match-check-btn {
+    display: block;
+    margin: 20px auto 0;
+    padding: 12px 32px;
+    border: none;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #667eea;
+    color: #fff;
+    transition: all 0.2s ease;
+    user-select: none;
+}
+.match-check-btn:active { transform: scale(0.97); background: #5a6fd6; }
+
+/* ===== 结果页 ===== */
+.practice-result {
+    text-align: center;
+    padding: 40px 20px;
+}
+
+.practice-result-icon {
+    font-size: 64px;
+    margin-bottom: 16px;
+}
+
+.practice-result-title {
+    font-size: 24px;
+    font-weight: 700;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.practice-result-score {
+    font-size: 48px;
+    font-weight: 800;
+    color: #667eea;
+    margin-bottom: 4px;
+}
+
+.practice-result-detail {
+    font-size: 15px;
+    color: #888;
+    margin-bottom: 24px;
+}
+
+.practice-result-btn {
+    padding: 12px 32px;
+    border: none;
+    border-radius: 24px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #667eea;
+    color: #fff;
+    transition: all 0.2s ease;
+    margin: 0 8px;
+    user-select: none;
+}
+.practice-result-btn:active { transform: scale(0.97); background: #5a6fd6; }
+.practice-result-btn.outline {
+    background: #fff;
+    color: #667eea;
+    border: 2px solid #667eea;
+}
+.practice-result-btn.outline:active { background: #f0f2ff; }
+
+/* ===== 进度条 ===== */
+.practice-progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    background: #fafafa;
+    border-bottom: 1px solid #eee;
+    flex-shrink: 0;
+}
+
+.practice-progress-bar {
+    flex: 1;
+    height: 6px;
+    background: #e8e8e8;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.practice-progress-fill {
+    height: 100%;
+    background: #667eea;
+    border-radius: 3px;
+    transition: width 0.3s ease;
+}
+
+.practice-progress-text {
+    font-size: 13px;
+    color: #888;
+    white-space: nowrap;
+}
+
+/* ===== 统计概览 ===== */
+.practice-stats {
+    display: flex;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #f8f9ff;
+    border-bottom: 1px solid #eee;
+    flex-shrink: 0;
+    justify-content: center;
+}
+
+.practice-stat-item {
+    text-align: center;
+    padding: 0 12px;
+}
+
+.practice-stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: #667eea;
+}
+
+.practice-stat-label {
+    font-size: 11px;
+    color: #999;
+    margin-top: 2px;
+}
