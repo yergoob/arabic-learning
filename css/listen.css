@@ -5,7 +5,9 @@
 }
 
 #app-listen {
-    height: 100%;
+    height: 100vh;
+    height: -webkit-fill-available;
+    height: 100dvh;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -462,15 +464,10 @@
     align-items: center;
     padding: 0 4px 0 0;
     gap: 8px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    overflow: hidden;
     /* 从右向左隐藏：英文最先被隐藏，阿文始终可见 */
     justify-content: flex-start;
-}
-.listen-row-content::-webkit-scrollbar {
-    display: none;
+    min-width: 0;
 }
 
 .listen-row-diac {
