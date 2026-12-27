@@ -6,7 +6,7 @@
 
 // ==================== 全局状态 ====================
 
-// 用于手势激活的静音 Audio
+// 用于手势激活的静音 Audio（src 只在真实用户手势中设置，避免页面加载时请求占位路径）
 const silentAudio = new Audio();
 silentAudio.preload = 'auto';
 
@@ -32,13 +32,11 @@ function activateAudio() {
     audioActivated = true;
     try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const silent = ctx.createOscillator();
-        silent.frequency.value = 0.01;
-        silent.connect(ctx.destination);
-        silent.start();
-        silent.stop(ctx.currentTime + 0.01);
+        ctx.resume().catch(() => {});
     } catch (e) {}
     try {
+        // silence.mp3 是内嵌的极短有效媒体；Audio.play() 是 iOS WebView 用户手势解锁的关键路径。
+        silentAudio.src = getBasePath() + 'icon/silence.mp3';
         silentAudio.play().then(() => { silentAudio.pause(); silentAudio.currentTime = 0; }).catch(() => {});
     } catch (e) {}
 }
@@ -114,22 +112,19 @@ function playAudio(index, voiceId, callback) {
     stopAudio();
     // 从缓存获取 Blob URL（首次会 fetch 并缓存，后续直接使用内存中的 Blob URL）
     // 使用同步方式：如果已缓存直接获取，否则先异步加载再播放
-    const cachedUrl = audioCache.get(word.id);
-    if (cachedUrl) {
-        // 已缓存，直接播放
-        _playWithUrl(word.id, cachedUrl, seqId, callback);
-    } else {
-        // 未缓存，异步加载后再播放
-        getCachedAudioUrl(word.id, finalVoiceId).then(url => {
-            if (seqId === playSequenceId) {
-                _playWithUrl(word.id, url, seqId, callback);
-            } else if (callback) {
-                callback();
-            }
-        }).catch(() => {
-            if (callback) callback();
-        });
-    }
+    const cachedUrl = audioCache.get(getAudioCacheKey(word.id, finalVoiceId));
+    const pending = cachedUrl || getCachedAudioUrl(word.id, finalVoiceId);
+    Promise.resolve(pending).then(url => {
+        if (seqId === playSequenceId) {
+            _playWithUrl(word.id, url, seqId, callback);
+        } else if (callback) {
+            callback();
+        }
+    }).catch(error => {
+        console.error('播放音频失败:', error);
+        if (seqId === playSequenceId) speakWord(word.word);
+        if (callback) callback();
+    });
 }
 
 function _playWithUrl(wordId, url, seqId, callback) {
@@ -149,8 +144,13 @@ function _playWithUrl(wordId, url, seqId, callback) {
         }
     };
     globalAudio.onended = safe;
-    globalAudio.onerror = safe;
-    globalAudio.play().catch(() => {
+    globalAudio.onerror = () => {
+        speakWord(wordData.find(w => w.id === wordId)?.word || '');
+        safe();
+    };
+    const playback = globalAudio.play();
+    if (playback) playback.catch(error => {
+        console.warn('自动播放被阻止或音频不可用:', error?.name || error);
         safe();
     });
 }
@@ -485,10 +485,10 @@ function showWordDetail(index) {
     const meaning = word.meaning_cn || '';
     let examplesHTML = '';
     if (word.example_ar_1 && word.example_en_1) {
-        examplesHTML += `<div class="example-item"><div class="example-ar">${word.example_ar_1}</div><div class="example-en">${word.example_en_1}</div></div>`;
+        examplesHTML += `<div class="example-item"><div class="example-ar">${word.example_ar_1}</div><div class="example-en">${escapeHtml(word.example_en_1)}</div></div>`;
     }
     if (word.example_ar_2 && word.example_en_2) {
-        examplesHTML += `<div class="example-item"><div class="example-ar">${word.example_ar_2}</div><div class="example-en">${word.example_en_2}</div></div>`;
+        examplesHTML += `<div class="example-item"><div class="example-ar">${word.example_ar_2}</div><div class="example-en">${escapeHtml(word.example_en_2)}</div></div>`;
     }
     const modalHTML = `
         <div class="listen-modal-overlay" id="listen-modal-overlay" onclick="closeWordDetail(event)">

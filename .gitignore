@@ -1,2 +1,7 @@
 edge_tts
 index-v2-1.7z
+node_modules/
+dist/
+build/
+*.ipa
+.DS_Store

@@ -71,31 +71,6 @@ function stopAudio() {
     }
 }
 
-function playAudio(index, callback) {
-    if (!wordData[index]) {
-        if (callback) callback();
-        return;
-    }
-    stopAudio();
-    const word = wordData[index];
-    // 每次播放都重新随机选择音色
-    const voiceId = getRandomVoiceId();
-    const audioPath = getAudioPath(word.id, voiceId);
-    console.log(`🎤 音色: ${voiceId} → ${audioPath}`);
-    currentAudio = new Audio(audioPath);
-    if (callback) {
-        currentAudio.addEventListener('ended', callback, { once: true });
-    }
-    currentAudio.addEventListener('error', () => {
-        speakWord(word.word);
-        if (callback) callback();
-    }, { once: true });
-    currentAudio.play().catch(() => {
-        speakWord(word.word);
-        if (callback) callback();
-    });
-}
-
 function speakWord(text) {
     if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
@@ -104,6 +79,30 @@ function speakWord(text) {
         u.rate = 0.8;
         window.speechSynthesis.speak(u);
     }
+}
+
+function playAudio(index, callback) {
+    if (!wordData[index]) {
+        if (callback) callback();
+        return;
+    }
+    stopAudio();
+    const word = wordData[index];
+    const voiceId = getRandomVoiceId();
+    const audioPath = getAudioPath(word.id, voiceId);
+    const audio = new Audio(audioPath);
+    currentAudio = audio;
+    let settled = false;
+    const finish = ok => {
+        if (settled) return;
+        settled = true;
+        if (!ok) speakWord(word.word);
+        if (callback) callback();
+    };
+    audio.addEventListener('ended', () => finish(true), { once: true });
+    audio.addEventListener('error', () => finish(false), { once: true });
+    const playback = audio.play();
+    if (playback) playback.catch(() => finish(false));
 }
 
 // ==================== 学习模式 ====================
@@ -212,23 +211,26 @@ function switchMode(mode) {
     const studyEl = document.getElementById('study-mode');
     const practiceEl = document.getElementById('practice-mode');
     const progressEl = document.getElementById('practice-progress');
-
     const inlineActions = document.getElementById('study-actions-inline');
+    const statsEl = document.getElementById('practice-stats');
+    if (!studyEl || !practiceEl || !progressEl || !statsEl) return;
 
+    statsEl.style.display = mode === 'study' ? 'flex' : 'none';
     if (mode === 'study') {
         studyEl.style.display = 'flex';
         practiceEl.style.display = 'none';
         progressEl.style.display = 'none';
         if (inlineActions) inlineActions.style.display = 'flex';
-        // 每次进入学习模式重新生成队列，确保随机性
+        stopAudio();
         generateStudyQueue(50);
         showWord(wordIndex);
-    } else if (mode === 'practice') {
+        updateStatsDisplay();
+    } else {
         studyEl.style.display = 'none';
         practiceEl.style.display = 'flex';
         if (inlineActions) inlineActions.style.display = 'none';
-        // 混合出题：四种小题型
         startMixedPractice(10);
+        practiceState.startTime = Date.now();
         renderMixedQuestion();
     }
 }
@@ -283,6 +285,7 @@ function onMixedNext() {
         state.isFinished = true;
         renderPracticeResult();
     } else {
+        state.startTime = Date.now();
         renderMixedQuestion();
     }
 }
@@ -463,11 +466,15 @@ function onMatchSelect(el, side) {
             const pair = state.matchPairs.find(p => p.wordId === leftId);
             if (pair) pair.matched = true;
 
-            // 检查是否全部匹配完成
+            // 最后一次匹配完成后再提交，避免 setTimeout 返回结果页时混入其他状态
             if (state.matchCorrectCount >= state.matchTotalPairs) {
                 submitMatchResults();
-                // 在 mixed 模式下，匹配题完成后进入下一题
-                setTimeout(() => onMixedNext(), 500);
+                if (state.matchCorrectCount === state.matchTotalPairs) {
+                    state.matchAllMatched = true;
+                    setTimeout(() => {
+                        if (practiceState === state && state.matchAllMatched) onMixedNext();
+                    }, 500);
+                }
             }
         } else {
             // 匹配失败
@@ -501,7 +508,11 @@ function renderPracticeResult() {
     progressEl.style.display = 'none';
 
     const total = state.totalQ || state.matchTotalPairs;
-    const correct = state.correctQ || state.matchCorrectCount;
+    const matchRounds = (state.mixedQuestions || []).filter(q => q._roundType === 'match' && q._completed).length;
+    const matchCredit = Math.round(
+        (state.matchCorrectCount || 0) / Math.max(1, state.matchTotalPairs || 1) * matchRounds
+    );
+    const correct = (state.correctQ || 0) + matchCredit;
     const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
     let icon = '🎉';
     if (pct < 50) icon = '😅';
@@ -552,6 +563,12 @@ document.addEventListener('keydown', (e) => {
         case 'ArrowRight': nextWord(); e.preventDefault(); break;
         case ' ': toggleMeaning(); e.preventDefault(); break;
         case 'Enter': playWordAudio(); e.preventDefault(); break;
+    }
+});
+
+document.addEventListener('keydown', e => {
+    if (currentMode === 'practice' && [' ', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+        e.preventDefault();
     }
 });
 

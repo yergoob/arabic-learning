@@ -1,0 +1,22 @@
+{
+  "name": "arabic-learning-web",
+  "version": "2.3.0",
+  "private": true,
+  "description": "Arabic vocabulary and listening practice web app packaged for iOS",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:web": "node scripts/prepare-capacitor.mjs",
+    "ios:sync": "npm run cap:sync:ios",
+    "cap:sync:ios": "npx cap sync ios",
+    "cap:open:ios": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.6.11",
+    "@capacitor/ios": "7.6.11"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.11"
+  }
+}

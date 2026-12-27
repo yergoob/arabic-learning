@@ -200,6 +200,10 @@ function submitMatchResults() {
             autoUpdateSM2(pair.wordId, false, 0);
         }
     }
+    if (practiceState.mixedQuestions) {
+        const matchRound = practiceState.mixedQuestions[practiceState.currentQ];
+        if (matchRound) matchRound._completed = true;
+    }
 }
 
 // ==================== 工具函数 ====================
@@ -276,19 +280,22 @@ function startMixedPractice(totalCount = 10) {
 
     const allQuestions = [];
 
-    // 生成 4 道 ar2cn 选择题
-    const ar2cnQs = generateChoiceQuestions(4, 'ar2cn');
+    const choiceCount = Math.ceil((totalCount - 1) / 2);
+    const ar2cnQs = generateChoiceQuestions(choiceCount, 'ar2cn');
     ar2cnQs.forEach(q => { q._roundType = 'choice'; allQuestions.push(q); });
 
-    // 生成 4 道 cn2ar 选择题
-    const cn2arQs = generateChoiceQuestions(4, 'cn2ar');
+    const cn2arQs = generateChoiceQuestions(Math.max(0, totalCount - 1 - ar2cnQs.length), 'cn2ar');
     cn2arQs.forEach(q => { q._roundType = 'choice'; allQuestions.push(q); });
 
     // 随机生成 1 轮匹配题（4对），随机左右方向
-    const arLeft = Math.random() < 0.5;
-    const matchRound = generateMatchQuestions(4, arLeft);
-    matchRound._roundType = 'match';
-    allQuestions.push(matchRound);
+    if (totalCount > 0) {
+        const arLeft = Math.random() < 0.5;
+        const matchRound = generateMatchQuestions(4, arLeft);
+        matchRound._roundType = 'match';
+        // _completed 仅表示整轮已经结算，避免结果页重复计数。
+        matchRound._completed = false;
+        allQuestions.push(matchRound);
+    }
 
     // 打乱所有 round 的顺序
     shuffleArray(allQuestions);

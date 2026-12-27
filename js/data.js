@@ -31,44 +31,32 @@ function getBasePath() {
 }
 
 /**
- * 加载词汇数据（带缓存）
- * 使用 sessionStorage 缓存 words.json，避免重复请求
+ * 从打包资源或同源 HTTP 服务加载词汇。
+ * 不使用 sessionStorage：8 MB 的 vocab JSON 会超过多数 WebView 的 5 MB 配额，
+ * 写入失败时会反复解析整份数据，导致移动端首次进入卡顿。
  * @returns {Promise<Array>} 词汇数组
  */
 async function loadWordData() {
-    try {
-        // 尝试从 sessionStorage 读取缓存
-        const cached = sessionStorage.getItem('wordData');
-        if (cached) {
-            wordData = JSON.parse(cached);
-            totalWords = wordData.length;
-            console.log(`从缓存加载 ${totalWords} 个词汇`);
-            return wordData;
-        }
+    if (wordData.length) return wordData;
 
+    try {
         const base = getBasePath();
         const response = await fetch(base + 'words.json');
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }
-        wordData = await response.json();
-        totalWords = wordData.length;
-
-        // 存入 sessionStorage 缓存
-        try {
-            sessionStorage.setItem('wordData', JSON.stringify(wordData));
-        } catch (e) {
-            // sessionStorage 可能存不下（约5MB限制），忽略
-            console.warn('sessionStorage 缓存失败:', e.message);
+        const data = await response.json();
+        if (!Array.isArray(data) || !data.length) {
+            throw new Error('词汇数据为空或格式错误');
         }
-
+        wordData = data;
+        totalWords = wordData.length;
         console.log(`成功加载 ${totalWords} 个词汇`);
         return wordData;
     } catch (error) {
         console.error('加载词汇数据失败:', error);
-        // 显示错误信息
-        document.querySelectorAll('.content, .listen-list').forEach(el => {
-            el.innerHTML = `<div class="error-msg" style="padding:40px;text-align:center;color:#999;">加载数据失败，请刷新页面重试</div>`;
+        document.querySelectorAll('.content, .listen-list, #practice-container').forEach(el => {
+            el.innerHTML = '<div class="error-msg" style="padding:40px;text-align:center;color:#999;">加载数据失败，请刷新页面重试</div>';
         });
         return [];
     }
@@ -92,46 +80,52 @@ function getAudioPath(id, voiceId) {
  * @param {Array} ids - 词汇ID数组
  * @param {string} [voiceId] - 音色ID
  */
+function getAudioCacheKey(id, voiceId) {
+    return `${voiceId || currentVoiceId}:${id}`;
+}
+
 function preloadAudioBatch(ids, voiceId) {
     const voice = voiceId || currentVoiceId;
     ids.forEach(id => {
-        if (audioCache.has(id)) return; // 已缓存（按单词ID）
-        const path = getAudioPath(id, voice);
-        const audio = new Audio();
-        audio.preload = 'auto';
-        audio.src = path;
-        audio.load();
-        audioCache.set(id, audio);
+        if (!audioCache.has(getAudioCacheKey(id, voice))) {
+            getCachedAudioUrl(id, voice).catch(() => {});
+        }
     });
 }
 
 /**
- * 获取缓存的音频 Blob URL，如果没有则 fetch 并缓存
- * 缓存按单词 ID 索引，不管音色，同一个单词只加载一次
- * 使用 Blob URL 避免移动端浏览器重复请求和 Audio 对象限制
- * @param {string} id - 词汇ID
- * @param {string} [voiceId] - 音色ID
- * @returns {Promise<string>} Blob URL
+ * 获取与音色匹配的音频 Blob URL。失败的 promise 会从缓存移除，避免一次
+ * 网络错误永久污染该词，也避免按词 ID 缓存却返回另一音色的音频。
+ * @param {string} id
+ * @param {string} [voiceId]
+ * @returns {Promise<string>} Blob URL，失败时返回原始路径
  */
-async function getCachedAudioUrl(id, voiceId) {
+function getCachedAudioUrl(id, voiceId) {
     const voice = voiceId || currentVoiceId;
-    // 按单词 ID 缓存 Blob URL
-    if (audioCache.has(id)) {
+    const cacheKey = getAudioCacheKey(id, voice);
+    if (audioCache.has(cacheKey)) {
         cacheHits++;
-        return audioCache.get(id);
+        return audioCache.get(cacheKey);
     }
+
     cacheMisses++;
     const path = getAudioPath(id, voice);
-    try {
-        const response = await fetch(path);
-        const blob = await response.blob();
-        const url = URL.createObjectURL(blob);
-        audioCache.set(id, url);
-        return url;
-    } catch (e) {
-        console.error('加载音频失败:', path, e);
-        return path; // fallback 到原始路径
-    }
+    const pending = fetch(path)
+        .then(response => {
+            if (!response.ok) throw new Error(`HTTP ${response.status}: ${path}`);
+            return response.blob();
+        })
+        .then(blob => {
+            if (!blob.size) throw new Error(`Empty audio response: ${path}`);
+            return URL.createObjectURL(blob);
+        })
+        .catch(error => {
+            audioCache.delete(cacheKey);
+            console.error('加载音频失败:', path, error);
+            return path;
+        });
+    audioCache.set(cacheKey, pending);
+    return pending;
 }
 
 /**
@@ -148,11 +142,12 @@ function getCacheStats() {
  * 清空音频缓存（释放 Blob URL）
  */
 function clearAudioCache() {
-    // 释放所有 Blob URL
     for (const value of audioCache.values()) {
-        if (typeof value === 'string' && value.startsWith('blob:')) {
-            URL.revokeObjectURL(value);
-        }
+        Promise.resolve(value).then(cached => {
+            if (typeof cached === 'string' && cached.startsWith('blob:')) {
+                URL.revokeObjectURL(cached);
+            }
+        }).catch(() => {});
     }
     audioCache.clear();
     cacheHits = 0;

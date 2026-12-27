@@ -1,0 +1,10 @@
+{
+  "appId": "com.arabiclearning.app",
+  "appName": "Arabic Learning",
+  "webDir": "dist",
+  "ios": {
+    "scheme": "ArabicLearning",
+    "contentInset": "never",
+    "limitsNavigationsToAppBoundDomains": true
+  }
+}
