@@ -11,9 +11,11 @@ let totalWords = 0;
 // 当前学习的批次（每次加载一批词，避免一次性加载太多）
 const BATCH_SIZE = 100;
 
-// 音频缓存 Map: key = "voiceId_wordId", value = Audio 对象或 Blob URL
+// 音频缓存 Map: key = "voiceId_wordId", value = Blob URL Promise
+// 连续播放不能无限持有 Blob，否则几百到上千个音频后 WebView 会因内存压力卡死。
 const audioCache = new Map();
-// 缓存统计
+const MAX_AUDIO_CACHE_ENTRIES = 48;
+// 缓存统计（界面上可能用于调试）
 let cacheHits = 0;
 let cacheMisses = 0;
 
@@ -105,17 +107,23 @@ function getCachedAudioUrl(id, voiceId) {
     const cacheKey = getAudioCacheKey(id, voice);
     if (audioCache.has(cacheKey)) {
         cacheHits++;
-        return audioCache.get(cacheKey);
+        // 命中时移到 Map 末尾，形成 LRU 顺序；LRU 淘汰不会释放正在播放的最新项。
+        const cached = audioCache.get(cacheKey);
+        audioCache.delete(cacheKey);
+        audioCache.set(cacheKey, cached);
+        return cached;
     }
 
     cacheMisses++;
     const path = getAudioPath(id, voice);
+    // 多个调用同时请求同一音频时复用同一个 Promise，避免并行 fetch 浪费移动端内存/连接。
     const pending = fetch(path)
         .then(response => {
             if (!response.ok) throw new Error(`HTTP ${response.status}: ${path}`);
             return response.blob();
         })
         .then(blob => {
+            // 只有 fetch 成功且得到有效 Blob 才创建 URL；空响应或错误不进入音频缓存。
             if (!blob.size) throw new Error(`Empty audio response: ${path}`);
             return URL.createObjectURL(blob);
         })
@@ -125,7 +133,26 @@ function getCachedAudioUrl(id, voiceId) {
             return path;
         });
     audioCache.set(cacheKey, pending);
+    trimAudioCache();
     return pending;
+}
+
+function releaseAudioCacheEntry(value) {
+    Promise.resolve(value).then(cached => {
+        if (typeof cached === 'string' && cached.startsWith('blob:')) {
+            URL.revokeObjectURL(cached);
+        }
+    }).catch(() => {});
+}
+
+function trimAudioCache() {
+    while (audioCache.size > MAX_AUDIO_CACHE_ENTRIES) {
+        const oldestKey = audioCache.keys().next().value;
+        if (oldestKey === undefined) break;
+        const oldestValue = audioCache.get(oldestKey);
+        audioCache.delete(oldestKey);
+        releaseAudioCacheEntry(oldestValue);
+    }
 }
 
 /**
@@ -143,11 +170,7 @@ function getCacheStats() {
  */
 function clearAudioCache() {
     for (const value of audioCache.values()) {
-        Promise.resolve(value).then(cached => {
-            if (typeof cached === 'string' && cached.startsWith('blob:')) {
-                URL.revokeObjectURL(cached);
-            }
-        }).catch(() => {});
+        releaseAudioCacheEntry(value);
     }
     audioCache.clear();
     cacheHits = 0;

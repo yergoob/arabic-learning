@@ -31,10 +31,11 @@ for (const file of webFiles) {
 
 const audioRoot = resolve(dist, 'edge_tts');
 const sourceAudioRoot = resolve(root, 'edge_tts');
-if (process.env.WITH_AUDIO === '1') {
-  if (existsSync(sourceAudioRoot)) {
-    await cp(sourceAudioRoot, audioRoot, { recursive: true });
-  }
+if (process.env.WITH_AUDIO === '0') {
+  await mkdir(audioRoot, { recursive: true });
+} else if (existsSync(sourceAudioRoot)) {
+  // Audio is tracked for GitHub Pages and Capacitor; copying it keeps web and IPA builds complete.
+  await cp(sourceAudioRoot, audioRoot, { recursive: true });
 } else {
   await mkdir(audioRoot, { recursive: true });
 }

@@ -60,16 +60,15 @@ function getWordVoice(index) {
 }
 
 function smartPreload(currentIdx) {
-    // 只预加载当前索引之后的少量音频，使用 fetch 缓存 Blob URL
+    // 只预加载当前索引及接下来的少量音频。按 voiceId + wordId 判断缓存，
+    // 否则随机音色下 audioCache.has(w.id) 会漏判，并给每一项重复 fetch。
     const startIdx = Math.max(0, currentIdx);
-    const endIdx = Math.min(currentIdx + 6, wordData.length);
+    const endIdx = Math.min(currentIdx + 3, wordData.length);
     for (let i = startIdx; i < endIdx; i++) {
         const w = wordData[i];
         if (!w) continue;
-        // 如果已缓存则跳过
-        if (audioCache.has(w.id)) continue;
         const voiceId = getWordVoice(i);
-        // 异步预加载并缓存 Blob URL（不等待完成，静默执行）
+        if (audioCache.has(getAudioCacheKey(w.id, voiceId))) continue;
         getCachedAudioUrl(w.id, voiceId).catch(() => {});
     }
 }
@@ -101,7 +100,10 @@ function stopAllPlayback() {
         btn.textContent = '▶ 连续播放';
         btn.classList.remove('playing');
     }
-    document.querySelectorAll('.listen-row.playing').forEach(el => el.classList.remove('playing'));
+    if (highlightedListenRow) {
+        highlightedListenRow.classList.remove('playing');
+        highlightedListenRow = null;
+    }
 }
 
 function playAudio(index, voiceId, callback) {
@@ -110,6 +112,8 @@ function playAudio(index, voiceId, callback) {
     const word = wordData[index];
     const finalVoiceId = voiceId || getWordVoice(index);
     stopAudio();
+    // 连续播放时始终保留当前词及其预加载项的 Blob URL。
+    trimAudioCache();
     // 从缓存获取 Blob URL（首次会 fetch 并缓存，后续直接使用内存中的 Blob URL）
     // 使用同步方式：如果已缓存直接获取，否则先异步加载再播放
     const cachedUrl = audioCache.get(getAudioCacheKey(word.id, finalVoiceId));
@@ -130,7 +134,8 @@ function playAudio(index, voiceId, callback) {
 function _playWithUrl(wordId, url, seqId, callback) {
     // 复用全局唯一 Audio 实例，只更换 src，避免移动端创建多个 Audio 对象的限制
     globalAudio.src = url;
-    globalAudio.currentTime = 0;
+    globalAudio.load();
+    if (globalAudio.readyState > 0) globalAudio.currentTime = 0;
     // 倍速对应的音频播放速度：1x→1, 1.5x→1, 1.75x→1, 2x→1.5, 3x→2
     const rateMap = { 1: 1, 1.5: 1, 1.75: 1, 2: 1.5, 3: 2 };
     globalAudio.playbackRate = rateMap[speedMultiplier] || 1;
@@ -167,33 +172,84 @@ function speakWord(text) {
 
 // ==================== 渲染列表 ====================
 
+const LIST_PAGE_SIZE = 200;
+let renderedListEnd = 0;
+
+function appendListenRows(start, end) {
+    const listEl = document.getElementById('listen-list');
+    if (!listEl) return;
+    const fragment = document.createDocumentFragment();
+    const limit = Math.min(end, wordData.length);
+    for (let i = start; i < limit; i++) {
+        const w = wordData[i];
+        const row = document.createElement('div');
+        row.className = 'listen-row';
+        row.dataset.index = String(i);
+        row.innerHTML = `
+            <div class="listen-row-index">${i + 1}</div>
+            <div class="listen-row-content">
+                <div class="listen-row-diac">${escapeHtml(w.word_diac || w.word)}</div>
+                <div class="listen-row-meaning-cn">${escapeHtml(w.meaning_cn || '')}</div>
+                <div class="listen-row-meaning-en">${escapeHtml(w.meaning_en || '')}</div>
+            </div>
+            <div class="listen-row-actions">
+                <div class="listen-row-play">
+                    <span class="listen-row-play-btn"></span>
+                </div>
+                <button class="listen-row-detail" title="查看详情">📖</button>
+            </div>`;
+        row.querySelector('.listen-row-play').addEventListener('click', () => {
+            selectedIndex = i;
+            highlightRow(i);
+            playAudio(i);
+        });
+        row.querySelector('.listen-row-detail').addEventListener('click', () => showWordDetail(i));
+        fragment.appendChild(row);
+    }
+    listEl.appendChild(fragment);
+    renderedListEnd = limit;
+    if (limit < wordData.length) {
+        const more = document.createElement('div');
+        more.className = 'listen-load-more';
+        more.style.cssText = 'padding:16px;text-align:center;color:#999;font-size:13px;';
+        more.textContent = '继续向下滚动加载更多';
+        listEl.appendChild(more);
+    }
+}
+
+function loadNextListenPage() {
+    if (renderedListEnd >= wordData.length) return;
+    const oldMore = document.querySelector('.listen-load-more');
+    if (oldMore) oldMore.remove();
+    appendListenRows(renderedListEnd, renderedListEnd + LIST_PAGE_SIZE);
+}
+
+function ensureListenIndexRendered(index) {
+    if (index < renderedListEnd) return true;
+    const oldMore = document.querySelector('.listen-load-more');
+    if (oldMore) oldMore.remove();
+    while (renderedListEnd <= index) {
+        appendListenRows(renderedListEnd, renderedListEnd + LIST_PAGE_SIZE);
+    }
+    return index < renderedListEnd;
+}
+
 function renderListenList() {
     const listEl = document.getElementById('listen-list');
     if (!listEl || !wordData.length) return;
     document.getElementById('listen-counter').textContent = `${wordData.length} 词`;
-    let html = '';
-    for (let i = 0; i < wordData.length; i++) {
-        const w = wordData[i];
-        const diac = w.word_diac || w.word;
-        const cn = w.meaning_cn || '';
-        const en = w.meaning_en || '';
-        html += `
-            <div class="listen-row" data-index="${i}">
-                <div class="listen-row-index">${i + 1}</div>
-                <div class="listen-row-content">
-                    <div class="listen-row-diac">${escapeHtml(diac)}</div>
-                    <div class="listen-row-meaning-cn">${escapeHtml(cn)}</div>
-                    <div class="listen-row-meaning-en">${escapeHtml(en)}</div>
-                </div>
-                <div class="listen-row-actions">
-                    <div class="listen-row-play" onclick="clickListenRow(${i})">
-                        <span class="listen-row-play-btn"></span>
-                    </div>
-                    <button class="listen-row-detail" onclick="showWordDetail(${i})" title="查看详情">📖</button>
-                </div>
-            </div>`;
+    listEl.innerHTML = '';
+    renderedListEnd = 0;
+    appendListenRows(0, LIST_PAGE_SIZE);
+    const wrap = document.querySelector('.listen-list-wrap');
+    if (wrap && !wrap._listenScrollBound) {
+        wrap._listenScrollBound = true;
+        wrap.addEventListener('scroll', () => {
+            if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 600) {
+                loadNextListenPage();
+            }
+        }, { passive: true });
     }
-    listEl.innerHTML = html;
 }
 
 function escapeHtml(text) {
@@ -209,21 +265,29 @@ function clickListenRow(index) {
     playAudio(index);
 }
 
+let highlightedListenRow = null;
+
 function highlightRow(index) {
-    document.querySelectorAll('.listen-row.playing').forEach(el => el.classList.remove('playing'));
+    if (!ensureListenIndexRendered(index)) return;
     const row = document.querySelector(`.listen-row[data-index="${index}"]`);
     if (!row) return;
+    if (highlightedListenRow && highlightedListenRow !== row) {
+        highlightedListenRow.classList.remove('playing');
+    }
     row.classList.add('playing');
-    // 手动滚动列表容器，确保行可见且不滚动整个页面
-    const wrap = document.querySelector('.listen-list-wrap');
-    if (wrap) {
-        const rowTop = row.offsetTop;
-        const rowHeight = row.offsetHeight;
-        const wrapScrollTop = wrap.scrollTop;
-        const wrapHeight = wrap.clientHeight;
-        // 如果行不在可视区域内，滚动到合适位置
-        if (rowTop < wrapScrollTop || rowTop + rowHeight > wrapScrollTop + wrapHeight) {
-            wrap.scrollTop = rowTop - wrapHeight / 2 + rowHeight / 2;
+    highlightedListenRow = row;
+    // 只读取当前行附近的滚动状态，不在连续播放时反复测量整棵列表。
+    if (row.nextElementSibling) {
+        const wrap = row.closest('.listen-list-wrap');
+        if (wrap) {
+            // 使用滚动容器而不是 scrollIntoView，避免 8280 行列表触发布局/定位异常。
+            const rowTop = row.offsetTop;
+            const rowHeight = row.offsetHeight;
+            const wrapScrollTop = wrap.scrollTop;
+            const wrapHeight = wrap.clientHeight;
+            if (rowTop < wrapScrollTop || rowTop + rowHeight > wrapScrollTop + wrapHeight) {
+                wrap.scrollTop = rowTop - wrapHeight / 2 + rowHeight / 2;
+            }
         }
     }
 }
@@ -237,8 +301,8 @@ function togglePlayAll() {
     btn.textContent = '⏹ 停止';
     btn.classList.add('playing');
     currentPlayIndex = selectedIndex >= 0 ? selectedIndex : 0;
-    smartPreload(currentPlayIndex);
     playNextInSequence();
+    smartPreload(currentPlayIndex);
 }
 
 function playNextInSequence() {
@@ -252,9 +316,10 @@ function playNextInSequence() {
     }
     highlightRow(currentPlayIndex);
     const idx = currentPlayIndex;
-    smartPreload(idx);
-    currentRepeat = 0;
     playWordWithRepeat(idx);
+    smartPreload(idx);
+    // Blob URL 只保留最近一小段，避免连续听数千词后 WebView 内存持续膨胀。
+    if (audioCache.size > MAX_AUDIO_CACHE_ENTRIES) trimAudioCache();
 }
 
 function getSpeedIntervals() {
@@ -398,6 +463,7 @@ function onJumpKeydown(event) {
     selectedIndex = index;
     highlightRow(index);
     input.value = '';
+    input.blur();
 }
 
 // ==================== 计时器 ====================
@@ -528,4 +594,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (wordData.length > 0) renderListenList();
     restoreUserPreferences();
     startTimer();
+
+    // iframe 切换时先停止连续播放；真正销毁页面时再释放 Blob URL。
+    window.addEventListener('pagehide', stopAllPlayback);
+    window.addEventListener('beforeunload', () => {
+        stopAllPlayback();
+        clearAudioCache();
+        stopTimer();
+    });
+    window.addEventListener('error', () => stopAllPlayback());
 });
