@@ -60,6 +60,7 @@ jobs:
           APP_PATH=$(find "$RUNNER_TEMP/App.xcarchive/Products/Applications" -maxdepth 1 -name "*.app" -type d | head -n 1)
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
+          mkdir -p "$RUNNER_TEMP/ipa"
           zip -qry "$RUNNER_TEMP/ipa/arabic-learning-unsigned.ipa" Payload
 
       - name: Upload IPA
