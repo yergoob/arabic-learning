@@ -27,8 +27,11 @@ jobs:
       - name: Prepare web bundle
         run: node scripts/prepare-capacitor.mjs
 
-      - name: Add iOS platform
-        run: npx cap add ios
+      - name: Ensure iOS platform exists
+        run: |
+          if [ ! -d "ios/App/App.xcodeproj" ]; then
+            npx cap add ios
+          fi
 
       - name: Sync Capacitor
         run: npx cap sync ios
