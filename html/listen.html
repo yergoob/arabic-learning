@@ -8,10 +8,24 @@
     <link rel="stylesheet" href="../css/listen.css">
 
 </head>
-<body style="height:100%;overflow:hidden;margin:0;padding:0;">
+<body>
+    <script>
+        // 同步读取上次听播位置，避免 listen.js 初始化时与异步恢复竞争。
+        window.__LISTEN_RESTORE = (function () {
+            try {
+                var raw = localStorage.getItem('listen_state_v1');
+                if (!raw) return null;
+                var state = JSON.parse(raw);
+                if (state && typeof state.index === 'number' && state.index >= 0 && typeof state.scrollTop === 'number' && state.scrollTop >= 0) {
+                    return state;
+                }
+            } catch (e) {}
+            return null;
+        })();
+    </script>
     <div id="app-listen" class="func-page">
         <div class="header">
-            <button class="back-btn" onclick="goHome()">← 返回</button>
+            <button class="back-btn" type="button" onclick="goHome()">← 返回</button>
             <span class="header-timer" id="listen-timer">00:00</span>
             <span class="header-counter" id="listen-counter">0 / 0</span>
         </div>

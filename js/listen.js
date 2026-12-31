@@ -15,6 +15,8 @@ let currentPlayIndex = -1;
 let playTimer = null;
 let playSequenceId = 0;
 let selectedIndex = -1;
+// 上次听播的位置（index + 列表滚动偏移），下次打开恢复到同一个单词，不自动播放
+let savedListenState = (typeof window !== 'undefined' && window.__LISTEN_RESTORE) ? window.__LISTEN_RESTORE : null;
 let repeatCount = 1;
 let currentRepeat = 0;
 let speedMultiplier = 1; // 1, 1.5, 2
@@ -76,6 +78,7 @@ function smartPreload(currentIdx) {
 // ==================== 基础功能 ====================
 
 function goHome() {
+    persistListenState();
     stopAllPlayback();
     window.parent.goHome();
 }
@@ -248,6 +251,7 @@ function renderListenList() {
             if (wrap.scrollTop + wrap.clientHeight >= wrap.scrollHeight - 600) {
                 loadNextListenPage();
             }
+            schedulePersistListenState();
         }, { passive: true });
     }
 }
@@ -289,6 +293,70 @@ function highlightRow(index) {
                 wrap.scrollTop = rowTop - wrapHeight / 2 + rowHeight / 2;
             }
         }
+    }
+    schedulePersistListenState();
+}
+
+// ==================== 听播位置持久化 ====================
+
+function isListenStateValid(state) {
+    return !!state
+        && Number.isInteger(state.index)
+        && state.index >= 0
+        && state.index < wordData.length
+        && typeof state.scrollTop === 'number'
+        && state.scrollTop >= 0;
+}
+
+function persistListenState() {
+    try {
+        let index = isPlayingAll ? currentPlayIndex : (selectedIndex >= 0 ? selectedIndex : -1);
+        if (index < 0 && savedListenState && isListenStateValid(savedListenState)) {
+            index = savedListenState.index;
+        }
+        if (index < 0) return;
+        const wrap = document.querySelector('.listen-list-wrap');
+        const scrollTop = wrap ? Math.max(0, wrap.scrollTop) : 0;
+        localStorage.setItem('listen_state_v1', JSON.stringify({
+            index: index,
+            scrollTop: scrollTop
+        }));
+    } catch (e) {}
+}
+
+function schedulePersistListenState() {
+    if (persistListenState._timer) clearTimeout(persistListenState._timer);
+    persistListenState._timer = setTimeout(persistListenState, 200);
+}
+
+/**
+ * 恢复上次听播位置：渲染到对应单词、滚动到上次位置、高亮但保持静音。
+ * 用户点一下播放键就会从该词继续，不会打开页面就自动出声。
+ */
+function restoreListenState() {
+    if (!isListenStateValid(savedListenState)) return;
+    const index = savedListenState.index;
+    ensureListenIndexRendered(index);
+    const row = document.querySelector(`.listen-row[data-index="${index}"]`);
+    if (row) {
+        if (highlightedListenRow && highlightedListenRow !== row) {
+            highlightedListenRow.classList.remove('playing');
+        }
+        row.classList.add('playing');
+        highlightedListenRow = row;
+    }
+    selectedIndex = index;
+    const wrap = document.querySelector('.listen-list-wrap');
+    if (wrap) {
+        const target = Math.max(0, savedListenState.scrollTop);
+        wrap.scrollTop = target;
+        // 页面刚渲染完时布局可能尚未稳定，下一帧再对齐一次。
+        requestAnimationFrame(() => {
+            wrap.scrollTop = target;
+        });
+        setTimeout(() => {
+            if (wrap.scrollTop !== target) wrap.scrollTop = target;
+        }, 200);
     }
 }
 
@@ -464,6 +532,7 @@ function onJumpKeydown(event) {
     highlightRow(index);
     input.value = '';
     input.blur();
+    persistListenState();
 }
 
 // ==================== 计时器 ====================
@@ -591,13 +660,20 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('DOMContentLoaded', async () => {
     await loadWordData();
-    if (wordData.length > 0) renderListenList();
+    if (wordData.length > 0) {
+        renderListenList();
+        restoreListenState();
+    }
     restoreUserPreferences();
     startTimer();
 
     // iframe 切换时先停止连续播放；真正销毁页面时再释放 Blob URL。
-    window.addEventListener('pagehide', stopAllPlayback);
+    window.addEventListener('pagehide', () => {
+        persistListenState();
+        stopAllPlayback();
+    });
     window.addEventListener('beforeunload', () => {
+        persistListenState();
         stopAllPlayback();
         clearAudioCache();
         stopTimer();

@@ -5,9 +5,7 @@
 }
 
 #app-listen {
-    height: 100vh;
-    height: -webkit-fill-available;
-    height: 100dvh;
+    height: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -412,7 +410,7 @@
     flex: 1;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
-    padding: 0 0 calc(var(--safe-bottom));
+    padding: 0 var(--safe-right) calc(var(--safe-bottom)) var(--safe-left);
 }
 
 /* 列表项 - 行布局，垂直居中 */
